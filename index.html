@@ -543,7 +543,7 @@ function resetForm(mode) {
   }
 }
 
-// ── BARCODE SCANNER (ZXing, cocok untuk barcode 1D) ──
+// ── BARCODE SCANNER (ZXing 1D, iPhone Safari friendly, no ContinuousReader) ──
 const ZX = window.ZXing;
 let codeReader = null;
 let scannerRunning = { in: false, out: false };
@@ -557,6 +557,14 @@ function stopScanner(mode) {
   if (label) label.textContent = 'Scan Barcode';
   const ph = document.getElementById('scan-placeholder-' + mode);
   if (ph) ph.style.display = 'flex';
+}
+
+async function requestCameraPermission() {
+  const stream = await navigator.mediaDevices.getUserMedia({
+    video: { facingMode: { ideal: "environment" } },
+    audio: false
+  });
+  stream.getTracks().forEach(t => t.stop());
 }
 
 function onScanSuccess(mode, decodedText) {
@@ -592,12 +600,15 @@ function onScanSuccess(mode, decodedText) {
         document.getElementById('result-out').classList.add('visible');
         document.getElementById('submit-out').disabled = false;
       }
+
       if (data.status !== 'found') showToast('Material tidak ada di Master, kode disimpan');
     })
     .catch(() => {
       document.getElementById('loading').classList.remove('visible');
+
       scannedCode = decodedText;
       MATERIALS[decodedText] = { name: decodedText, unit: 'pcs', stock: 0 };
+
       if (mode === 'in') {
         document.getElementById('res-in-code').textContent = decodedText;
         document.getElementById('res-in-name').textContent = decodedText;
@@ -611,16 +622,11 @@ function onScanSuccess(mode, decodedText) {
         document.getElementById('result-out').classList.add('visible');
         document.getElementById('submit-out').disabled = false;
       }
+
       showToast('Offline: kode barcode disimpan langsung');
     });
 }
-async function requestCameraPermission() {
-  const stream = await navigator.mediaDevices.getUserMedia({
-    video: { facingMode: { ideal: "environment" } },
-    audio: false
-  });
-  stream.getTracks().forEach(t => t.stop());
-}
+
 async function startScanner(mode) {
   const videoId = 'qr-reader-' + mode;
   const ph = document.getElementById('scan-placeholder-' + mode);
@@ -628,32 +634,21 @@ async function startScanner(mode) {
 
   if (!ZX) { showToast('Library scanner belum termuat'); return; }
 
-  // Toggle stop
   if (scannerRunning[mode]) { stopScanner(mode); return; }
 
   try {
     if (ph) ph.style.display = 'none';
     if (label) label.textContent = 'Stop Kamera';
 
-    if (!codeReader) {
-      const hints = new Map();
-      hints.set(ZX.DecodeHintType.POSSIBLE_FORMATS, [
-        ZX.BarcodeFormat.CODE_128,
-        ZX.BarcodeFormat.EAN_13,
-        ZX.BarcodeFormat.EAN_8,
-        ZX.BarcodeFormat.CODE_39,
-        ZX.BarcodeFormat.ITF,
-        ZX.BarcodeFormat.UPC_A,
-        ZX.BarcodeFormat.UPC_E
-      ]);
-      codeReader = new ZX.BrowserMultiFormatContinuousReader(hints, 300);
-    }
+    // init reader sekali (class ini umumnya ada di semua build ZXing)
+    if (!codeReader) codeReader = new ZX.BrowserMultiFormatReader();
 
-    // Paksa permission kamera muncul (iPhone Safari)
+    // Paksa permission kamera muncul
     await requestCameraPermission();
 
     scannerRunning[mode] = true;
 
+    // Mulai decode (akan terus scan sampai kita stop)
     await codeReader.decodeFromConstraints(
       { video: { facingMode: { ideal: "environment" } }, audio: false },
       videoId,
@@ -684,6 +679,7 @@ document.getElementById('manual-btn-out').addEventListener('click', () => {
   const code = prompt('Masukkan kode material:');
   if (code && code.trim()) onScanSuccess('out', code.trim().toUpperCase());
 });
+
 
 // ── QTY BUTTONS ──
 function setupQty(minusId, plusId, inputId) {
