@@ -662,8 +662,15 @@ function startScanner(mode) {
   });
 }
 
-document.getElementById('scan-btn-in').addEventListener('click', () => startScanner('in'));
-document.getElementById('scan-btn-out').addEventListener('click', () => startScanner('out'));
+document.getElementById('scan-btn-in').addEventListener('click', () => {
+  showToast('Tombol Scan IN ditekan');
+  startScanner('in');
+});
+document.getElementById('scan-btn-out').addEventListener('click', () => {
+  showToast('Tombol Scan OUT ditekan');
+  startScanner('out');
+});
+
 
 document.getElementById('manual-btn-in').addEventListener('click', () => {
   stopScanner('in');
