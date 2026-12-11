@@ -1,0 +1,810 @@
+<!doctype html>
+<html lang="id">
+<head>
+<!-- Pretendard: 설치본 → jsDelivr CDN 순으로 시도. 둘 다 안 되면 문서의 대체 글꼴로 표시된다. -->
+<style data-pgpt-fonts>@font-face{font-family:"Pretendard";font-weight:400;font-display:swap;src:local("Pretendard Regular"),local("Pretendard Variable"),url("https://cdn.jsdelivr.net/gh/orioncactus/pretendard@v1.3.9/packages/pretendard/dist/web/static/woff2/Pretendard-Regular.woff2") format("woff2");}@font-face{font-family:"Pretendard";font-weight:500;font-display:swap;src:local("Pretendard Medium"),local("Pretendard Variable"),url("https://cdn.jsdelivr.net/gh/orioncactus/pretendard@v1.3.9/packages/pretendard/dist/web/static/woff2/Pretendard-Medium.woff2") format("woff2");}@font-face{font-family:"Pretendard";font-weight:600;font-display:swap;src:local("Pretendard SemiBold"),local("Pretendard Variable"),url("https://cdn.jsdelivr.net/gh/orioncactus/pretendard@v1.3.9/packages/pretendard/dist/web/static/woff2/Pretendard-SemiBold.woff2") format("woff2");}@font-face{font-family:"Pretendard";font-weight:700;font-display:swap;src:local("Pretendard Bold"),local("Pretendard Variable"),url("https://cdn.jsdelivr.net/gh/orioncactus/pretendard@v1.3.9/packages/pretendard/dist/web/static/woff2/Pretendard-Bold.woff2") format("woff2");}</style>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+<title>SpareTrack — IN/OUT</title>
+<script data-blocked-src="external"></script>
+<style>
+  :root {
+    --bg: #F0F4F8;
+    --surface: #FFFFFF;
+    --ink: #1A2332;
+    --ink-soft: #5A6A7E;
+    --border: #D8E2EE;
+    --in-color: #1A7F5A;
+    --in-bg: #E6F5EF;
+    --out-color: #C0392B;
+    --out-bg: #FDECEA;
+    --radius: 14px;
+    --radius-sm: 8px;
+    --shadow: 0 2px 12px rgba(26,35,50,0.08);
+  }
+  *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+  body {
+    font-family: "Pretendard","Malgun Gothic","Apple SD Gothic Neo",sans-serif;
+    background: var(--bg);
+    color: var(--ink);
+    min-height: 100vh;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+  }
+
+  /* TOP BAR */
+  .topbar {
+    width: 100%; max-width: 480px;
+    background: var(--surface);
+    border-bottom: 1px solid var(--border);
+    padding: 14px 20px;
+    display: flex; align-items: center; justify-content: space-between;
+    position: sticky; top: 0; z-index: 100;
+    box-shadow: var(--shadow);
+  }
+  .topbar-logo { display: flex; align-items: center; gap: 10px; }
+  .topbar-title { font-size: 16px; font-weight: 700; color: var(--ink); letter-spacing: -0.3px; }
+  .topbar-sub { font-size: 11px; color: var(--ink-soft); margin-top: 1px; }
+  .topbar-time { font-size: 12px; color: var(--ink-soft); text-align: right; }
+
+  /* APP */
+  .app { width: 100%; max-width: 480px; flex: 1; display: flex; flex-direction: column; }
+
+  /* SCREENS */
+  .screen { display: none; flex-direction: column; flex: 1; padding: 20px 16px 32px; gap: 16px; animation: fadeIn 0.2s ease; }
+  .screen.active { display: flex; }
+  @keyframes fadeIn { from { opacity:0; transform:translateY(6px); } to { opacity:1; transform:translateY(0); } }
+
+  /* HOME */
+  .home-greeting { padding: 8px 4px 4px; }
+  .home-greeting h2 { font-size: 22px; font-weight: 700; letter-spacing: -0.5px; }
+  .home-greeting p { font-size: 13px; color: var(--ink-soft); margin-top: 4px; }
+  .menu-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 14px; }
+  .menu-card {
+    background: var(--surface); border-radius: var(--radius);
+    padding: 24px 18px 20px; cursor: pointer;
+    border: 2px solid transparent; box-shadow: var(--shadow);
+    transition: transform 0.15s, box-shadow 0.15s, border-color 0.15s;
+    display: flex; flex-direction: column; align-items: flex-start; gap: 12px;
+    -webkit-tap-highlight-color: transparent;
+  }
+  .menu-card:active { transform: scale(0.97); }
+  .menu-card.in-card:hover { border-color: var(--in-color); box-shadow: 0 4px 20px rgba(26,127,90,0.15); }
+  .menu-card.out-card:hover { border-color: var(--out-color); box-shadow: 0 4px 20px rgba(192,57,43,0.15); }
+  .menu-icon { width: 48px; height: 48px; border-radius: 12px; display: flex; align-items: center; justify-content: center; }
+  .in-card .menu-icon { background: var(--in-bg); }
+  .out-card .menu-icon { background: var(--out-bg); }
+  .menu-label { font-size: 15px; font-weight: 700; letter-spacing: -0.3px; }
+  .in-card .menu-label { color: var(--in-color); }
+  .out-card .menu-label { color: var(--out-color); }
+  .menu-desc { font-size: 12px; color: var(--ink-soft); line-height: 1.5; }
+
+  /* STATS */
+  .stats-strip { background: var(--surface); border-radius: var(--radius); padding: 16px 18px; box-shadow: var(--shadow); display: flex; }
+  .stat-item { flex: 1; text-align: center; }
+  .stat-item + .stat-item { border-left: 1px solid var(--border); }
+  .stat-num { font-size: 22px; font-weight: 700; letter-spacing: -0.5px; }
+  .stat-item:first-child .stat-num { color: var(--in-color); }
+  .stat-item:last-child .stat-num { color: var(--out-color); }
+  .stat-label { font-size: 11px; color: var(--ink-soft); margin-top: 2px; }
+
+  /* LOG */
+  .section-title { font-size: 13px; font-weight: 600; color: var(--ink-soft); text-transform: uppercase; letter-spacing: 0.5px; padding: 0 2px; }
+  .log-list { background: var(--surface); border-radius: var(--radius); box-shadow: var(--shadow); overflow: hidden; }
+  .log-item { display: flex; align-items: center; gap: 12px; padding: 13px 16px; border-bottom: 1px solid var(--border); }
+  .log-item:last-child { border-bottom: none; }
+  .log-badge { font-size: 10px; font-weight: 700; padding: 3px 8px; border-radius: 20px; flex-shrink: 0; letter-spacing: 0.3px; }
+  .log-badge.in { background: var(--in-bg); color: var(--in-color); }
+  .log-badge.out { background: var(--out-bg); color: var(--out-color); }
+  .log-info { flex: 1; min-width: 0; }
+  .log-name { font-size: 13px; font-weight: 600; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .log-meta { font-size: 11px; color: var(--ink-soft); margin-top: 2px; }
+  .log-qty { font-size: 13px; font-weight: 700; color: var(--ink); flex-shrink: 0; }
+
+  /* FORM SCREEN */
+  .screen-header { display: flex; align-items: center; gap: 12px; padding-bottom: 4px; }
+  .back-btn {
+    width: 36px; height: 36px; border-radius: 10px;
+    border: 1.5px solid var(--border); background: var(--surface);
+    cursor: pointer; display: flex; align-items: center; justify-content: center;
+    flex-shrink: 0; -webkit-tap-highlight-color: transparent; transition: background 0.1s;
+  }
+  .back-btn:active { background: var(--bg); }
+  .screen-title { font-size: 18px; font-weight: 700; letter-spacing: -0.4px; }
+  .badge-type { font-size: 11px; font-weight: 700; padding: 4px 10px; border-radius: 20px; margin-left: auto; flex-shrink: 0; }
+  .badge-type.in { background: var(--in-bg); color: var(--in-color); }
+  .badge-type.out { background: var(--out-bg); color: var(--out-color); }
+
+  /* SCAN AREA */
+  .scan-area { background: var(--surface); border-radius: var(--radius); box-shadow: var(--shadow); overflow: hidden; }
+  .scan-viewport {
+    position: relative; background: #1A2332;
+    height: 220px; display: flex; align-items: center; justify-content: center; overflow: hidden;
+  }
+  #qr-reader-in, #qr-reader-out { width: 100% !important; border: none !important; background: #1A2332; }
+  #qr-reader-in video, #qr-reader-out video { width: 100% !important; height: 220px !important; object-fit: cover; }
+  #qr-reader-in img, #qr-reader-out img { display: none !important; }
+  #qr-reader-in button, #qr-reader-out button { display: none !important; }
+  .scan-placeholder {
+    position: absolute; display: flex; flex-direction: column;
+    align-items: center; gap: 10px; pointer-events: none;
+  }
+  .scan-placeholder span { color: rgba(255,255,255,0.55); font-size: 12px; }
+  .scan-actions { padding: 14px 16px; display: flex; gap: 10px; }
+  .scan-btn {
+    flex: 1; padding: 11px; border-radius: var(--radius-sm);
+    border: 1.5px solid var(--border); background: var(--bg);
+    font-size: 13px; font-weight: 600; color: var(--ink);
+    cursor: pointer; display: flex; align-items: center; justify-content: center; gap: 6px;
+    -webkit-tap-highlight-color: transparent; transition: background 0.1s; font-family: inherit;
+  }
+  .scan-btn:active { background: var(--border); }
+  .scan-btn.primary { background: var(--ink); color: #fff; border-color: var(--ink); }
+  .scan-btn.primary:active { background: #2d3f55; }
+  .scan-btn.out-primary { background: var(--out-color); color: #fff; border-color: var(--out-color); }
+
+  /* RESULT CARD */
+  .result-card {
+    background: var(--surface); border-radius: var(--radius); box-shadow: var(--shadow);
+    padding: 16px; display: none; flex-direction: column; gap: 10px;
+    border-left: 4px solid var(--in-color);
+  }
+  .result-card.visible { display: flex; }
+  .result-card.out-mode { border-left-color: var(--out-color); }
+  .result-row { display: flex; justify-content: space-between; align-items: center; }
+  .result-key { font-size: 12px; color: var(--ink-soft); }
+  .result-val { font-size: 13px; font-weight: 600; color: var(--ink); text-align: right; max-width: 60%; }
+
+  /* FORM FIELDS */
+  .form-card { background: var(--surface); border-radius: var(--radius); box-shadow: var(--shadow); padding: 18px 16px; display: flex; flex-direction: column; gap: 16px; }
+  .field { display: flex; flex-direction: column; gap: 6px; }
+  .field label { font-size: 12px; font-weight: 600; color: var(--ink-soft); text-transform: uppercase; letter-spacing: 0.4px; }
+  .field input, .field select {
+    padding: 12px 14px; border-radius: var(--radius-sm);
+    border: 1.5px solid var(--border); font-size: 15px; font-family: inherit;
+    color: var(--ink); background: var(--bg); outline: none;
+    transition: border-color 0.15s; -webkit-appearance: none;
+  }
+  .field input:focus, .field select:focus { border-color: var(--in-color); background: #fff; }
+  .qty-row { display: flex; align-items: center; gap: 10px; }
+  .qty-btn {
+    width: 44px; height: 44px; border-radius: var(--radius-sm);
+    border: 1.5px solid var(--border); background: var(--bg);
+    font-size: 22px; font-weight: 300; color: var(--ink);
+    cursor: pointer; display: flex; align-items: center; justify-content: center;
+    flex-shrink: 0; -webkit-tap-highlight-color: transparent; transition: background 0.1s; line-height: 1;
+  }
+  .qty-btn:active { background: var(--border); }
+  .qty-input-wrap { flex: 1; }
+  .qty-input-wrap input {
+    width: 100%; padding: 10px 8px; border-radius: var(--radius-sm);
+    border: 1.5px solid var(--border); font-size: 22px; font-weight: 700;
+    text-align: center; font-family: inherit; color: var(--ink); background: var(--bg);
+    outline: none; transition: border-color 0.15s; -webkit-appearance: none;
+  }
+  .qty-input-wrap input:focus { border-color: var(--in-color); background: #fff; }
+
+  /* SUBMIT */
+  .submit-btn {
+    width: 100%; padding: 16px; border-radius: var(--radius); border: none;
+    font-size: 16px; font-weight: 700; letter-spacing: -0.2px; font-family: inherit;
+    cursor: pointer; -webkit-tap-highlight-color: transparent;
+    transition: transform 0.1s, box-shadow 0.1s;
+    display: flex; align-items: center; justify-content: center; gap: 8px;
+  }
+  .submit-btn.in-btn { background: var(--in-color); color: #fff; box-shadow: 0 4px 16px rgba(26,127,90,0.3); }
+  .submit-btn.out-btn { background: var(--out-color); color: #fff; box-shadow: 0 4px 16px rgba(192,57,43,0.3); }
+  .submit-btn:active { transform: scale(0.98); }
+  .submit-btn:disabled { opacity: 0.45; cursor: not-allowed; transform: none; }
+
+  /* SUCCESS */
+  .success-wrap { flex: 1; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 20px; padding: 32px 24px; text-align: center; }
+  .success-icon { width: 80px; height: 80px; border-radius: 50%; display: flex; align-items: center; justify-content: center; animation: popIn 0.35s cubic-bezier(0.34,1.56,0.64,1); }
+  .success-icon.in { background: var(--in-bg); }
+  .success-icon.out { background: var(--out-bg); }
+  @keyframes popIn { from { transform: scale(0.5); opacity: 0; } to { transform: scale(1); opacity: 1; } }
+  .success-title { font-size: 22px; font-weight: 700; letter-spacing: -0.5px; }
+  .success-title.in { color: var(--in-color); }
+  .success-title.out { color: var(--out-color); }
+  .success-sub { font-size: 14px; color: var(--ink-soft); line-height: 1.6; max-width: 280px; }
+  .success-detail { background: var(--surface); border-radius: var(--radius); box-shadow: var(--shadow); padding: 16px 20px; width: 100%; max-width: 320px; display: flex; flex-direction: column; gap: 10px; }
+  .success-row { display: flex; justify-content: space-between; font-size: 13px; }
+  .success-row span:first-child { color: var(--ink-soft); }
+  .success-row span:last-child { font-weight: 600; }
+  .success-actions { display: flex; flex-direction: column; gap: 10px; width: 100%; max-width: 320px; }
+  .btn-again { padding: 14px; border-radius: var(--radius); border: 1.5px solid var(--border); background: var(--surface); font-size: 14px; font-weight: 600; color: var(--ink); cursor: pointer; font-family: inherit; -webkit-tap-highlight-color: transparent; }
+  .btn-home { padding: 14px; border-radius: var(--radius); border: none; background: var(--ink); color: #fff; font-size: 14px; font-weight: 600; cursor: pointer; font-family: inherit; -webkit-tap-highlight-color: transparent; }
+
+  /* LOADING */
+  .loading-overlay { display: none; position: fixed; inset: 0; background: rgba(26,35,50,0.45); z-index: 200; align-items: center; justify-content: center; flex-direction: column; gap: 16px; }
+  .loading-overlay.visible { display: flex; }
+  .spinner { width: 44px; height: 44px; border: 4px solid rgba(255,255,255,0.25); border-top-color: #fff; border-radius: 50%; animation: spin 0.7s linear infinite; }
+  @keyframes spin { to { transform: rotate(360deg); } }
+  .loading-text { color: #fff; font-size: 14px; font-weight: 600; }
+
+  /* TOAST */
+  .toast { position: fixed; bottom: 28px; left: 50%; transform: translateX(-50%) translateY(20px); background: #1A2332; color: #fff; padding: 12px 20px; border-radius: 30px; font-size: 13px; font-weight: 500; opacity: 0; transition: opacity 0.2s, transform 0.2s; z-index: 300; white-space: nowrap; pointer-events: none; }
+  .toast.show { opacity: 1; transform: translateX(-50%) translateY(0); }
+
+  @media (prefers-reduced-motion: reduce) { *, *::before, *::after { animation: none !important; transition: none !important; } }
+</style>
+</head>
+<body>
+
+<!-- TOP BAR -->
+<div class="topbar">
+  <div class="topbar-logo">
+    <svg width="32" height="32" viewBox="0 0 32 32" fill="none">
+      <rect width="32" height="32" rx="9" fill="#1A7F5A"/>
+      <path d="M8 12h16M8 16h10M8 20h13" stroke="#fff" stroke-width="2" stroke-linecap="round"/>
+      <circle cx="23" cy="20" r="4" fill="#fff" opacity="0.2"/>
+      <path d="M21.5 20h3M23 18.5v3" stroke="#fff" stroke-width="1.5" stroke-linecap="round"/>
+    </svg>
+    <div>
+      <div class="topbar-title">SpareTrack</div>
+      <div class="topbar-sub">Inventory IN/OUT</div>
+    </div>
+  </div>
+  <div class="topbar-time" id="clock"></div>
+</div>
+
+<div class="app">
+
+  <!-- HOME -->
+  <div class="screen active" id="screen-home">
+    <div class="home-greeting">
+      <h2>Selamat datang</h2>
+      <p>Pilih jenis transaksi material</p>
+    </div>
+    <div class="menu-grid">
+      <div class="menu-card in-card" tabindex="0" id="btn-go-in">
+        <div class="menu-icon">
+          <svg width="24" height="24" viewBox="0 0 24 24" fill="none">
+            <path d="M12 4v12M7 11l5 5 5-5" stroke="#1A7F5A" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/>
+            <path d="M4 19h16" stroke="#1A7F5A" stroke-width="2.2" stroke-linecap="round"/>
+          </svg>
+        </div>
+        <div>
+          <div class="menu-label">Material IN</div>
+          <div class="menu-desc">Penerimaan sparepart masuk ke gudang</div>
+        </div>
+      </div>
+      <div class="menu-card out-card" tabindex="0" id="btn-go-out">
+        <div class="menu-icon">
+          <svg width="24" height="24" viewBox="0 0 24 24" fill="none">
+            <path d="M12 20V8M7 13l5-5 5 5" stroke="#C0392B" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/>
+            <path d="M4 5h16" stroke="#C0392B" stroke-width="2.2" stroke-linecap="round"/>
+          </svg>
+        </div>
+        <div>
+          <div class="menu-label">Material OUT</div>
+          <div class="menu-desc">Pengeluaran sparepart dari gudang</div>
+        </div>
+      </div>
+    </div>
+    <div class="stats-strip">
+      <div class="stat-item">
+        <div class="stat-num" id="stat-in">0</div>
+        <div class="stat-label">IN 7 Hari Terakhir</div>
+      </div>
+      <div class="stat-item">
+        <div class="stat-num" id="stat-out">0</div>
+        <div class="stat-label">OUT 7 Hari Terakhir</div>
+      </div>
+    </div>
+    <div class="section-title">Transaksi Terakhir</div>
+    <div class="log-list" id="log-list">
+      <div class="log-item">
+        <span class="log-badge in">IN</span>
+        <div class="log-info"><div class="log-name">Bearing 6205</div><div class="log-meta">PO-2024-001 · 09:14</div></div>
+        <div class="log-qty">×5</div>
+      </div>
+      <div class="log-item">
+        <span class="log-badge out">OUT</span>
+        <div class="log-info"><div class="log-name">V-Belt A42</div><div class="log-meta">WO-112 · 08:50</div></div>
+        <div class="log-qty">×2</div>
+      </div>
+      <div class="log-item">
+        <span class="log-badge in">IN</span>
+        <div class="log-info"><div class="log-name">Oil Seal 30×52</div><div class="log-meta">PO-2024-001 · 08:22</div></div>
+        <div class="log-qty">×10</div>
+      </div>
+    </div>
+  </div>
+
+  <!-- FORM IN -->
+  <div class="screen" id="screen-in">
+    <div class="screen-header">
+      <button class="back-btn" id="back-from-in" aria-label="Kembali">
+        <svg width="18" height="18" viewBox="0 0 18 18" fill="none"><path d="M11 4L6 9l5 5" stroke="#1A2332" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg>
+      </button>
+      <span class="screen-title">Material IN</span>
+      <span class="badge-type in">MASUK</span>
+    </div>
+    <div class="scan-area">
+      <div class="scan-viewport">
+        <div id="qr-reader-in" style="width:100%;height:220px;"></div>
+        <div class="scan-placeholder" id="scan-placeholder-in">
+          <svg width="48" height="48" viewBox="0 0 48 48" fill="none">
+            <rect x="4" y="4" width="40" height="40" rx="8" stroke="rgba(255,255,255,0.2)" stroke-width="2"/>
+            <path d="M14 14h6v6h-6zM28 14h6v6h-6zM14 28h6v6h-6z" fill="rgba(255,255,255,0.3)"/>
+            <path d="M28 28h2v2h-2zM32 28h2v2h-2zM28 32h2v2h-2zM32 32h2v2h-2z" fill="rgba(255,255,255,0.3)"/>
+          </svg>
+          <span>Klik Scan untuk membuka kamera</span>
+        </div>
+      </div>
+      <div class="scan-actions">
+        <button class="scan-btn primary" id="scan-btn-in">
+          <svg width="16" height="16" viewBox="0 0 16 16" fill="none">
+            <rect x="1" y="3" width="2" height="10" rx="0.5" fill="currentColor"/>
+            <rect x="4" y="3" width="1" height="10" rx="0.5" fill="currentColor"/>
+            <rect x="6" y="3" width="2" height="10" rx="0.5" fill="currentColor"/>
+            <rect x="9" y="3" width="1" height="10" rx="0.5" fill="currentColor"/>
+            <rect x="11" y="3" width="3" height="10" rx="0.5" fill="currentColor"/>
+          </svg>
+          <span id="scan-btn-in-label">Scan Barcode</span>
+        </button>
+        <button class="scan-btn" id="manual-btn-in">Input Manual</button>
+      </div>
+    </div>
+    <div class="result-card" id="result-in">
+      <div class="result-row"><span class="result-key">Kode Material</span><span class="result-val" id="res-in-code">—</span></div>
+      <div class="result-row"><span class="result-key">Nama Material</span><span class="result-val" id="res-in-name">—</span></div>
+      <div class="result-row"><span class="result-key">Satuan</span><span class="result-val" id="res-in-unit">—</span></div>
+    </div>
+    <div class="form-card">
+      <div class="field">
+        <label>PO Number</label>
+        <input type="text" id="in-po" placeholder="Contoh: PO-2024-001" autocomplete="off" spellcheck="false">
+      </div>
+      <div class="field">
+        <label>Quantity</label>
+        <div class="qty-row">
+          <button class="qty-btn" id="in-minus">−</button>
+          <div class="qty-input-wrap"><input type="number" id="in-qty" value="1" min="1" max="9999"></div>
+          <button class="qty-btn" id="in-plus">+</button>
+        </div>
+      </div>
+      <div class="field">
+        <label>Catatan (opsional)</label>
+        <input type="text" id="in-note" placeholder="Tambahkan catatan..." autocomplete="off">
+      </div>
+    </div>
+    <button class="submit-btn in-btn" id="submit-in" disabled>
+      <svg width="18" height="18" viewBox="0 0 18 18" fill="none"><path d="M3 9h12M10 5l4 4-4 4" stroke="#fff" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg>
+      Submit Material IN
+    </button>
+  </div>
+
+  <!-- FORM OUT -->
+  <div class="screen" id="screen-out">
+    <div class="screen-header">
+      <button class="back-btn" id="back-from-out" aria-label="Kembali">
+        <svg width="18" height="18" viewBox="0 0 18 18" fill="none"><path d="M11 4L6 9l5 5" stroke="#1A2332" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg>
+      </button>
+      <span class="screen-title">Material OUT</span>
+      <span class="badge-type out">KELUAR</span>
+    </div>
+    <div class="scan-area">
+      <div class="scan-viewport">
+        <div id="qr-reader-out" style="width:100%;height:220px;"></div>
+        <div class="scan-placeholder" id="scan-placeholder-out">
+          <svg width="48" height="48" viewBox="0 0 48 48" fill="none">
+            <rect x="4" y="4" width="40" height="40" rx="8" stroke="rgba(255,255,255,0.2)" stroke-width="2"/>
+            <path d="M14 14h6v6h-6zM28 14h6v6h-6zM14 28h6v6h-6z" fill="rgba(255,255,255,0.3)"/>
+            <path d="M28 28h2v2h-2zM32 28h2v2h-2zM28 32h2v2h-2zM32 32h2v2h-2z" fill="rgba(255,255,255,0.3)"/>
+          </svg>
+          <span>Klik Scan untuk membuka kamera</span>
+        </div>
+      </div>
+      <div class="scan-actions">
+        <button class="scan-btn out-primary" id="scan-btn-out">
+          <svg width="16" height="16" viewBox="0 0 16 16" fill="none">
+            <rect x="1" y="3" width="2" height="10" rx="0.5" fill="currentColor"/>
+            <rect x="4" y="3" width="1" height="10" rx="0.5" fill="currentColor"/>
+            <rect x="6" y="3" width="2" height="10" rx="0.5" fill="currentColor"/>
+            <rect x="9" y="3" width="1" height="10" rx="0.5" fill="currentColor"/>
+            <rect x="11" y="3" width="3" height="10" rx="0.5" fill="currentColor"/>
+          </svg>
+          <span id="scan-btn-out-label">Scan Barcode</span>
+        </button>
+        <button class="scan-btn" id="manual-btn-out">Input Manual</button>
+      </div>
+    </div>
+    <div class="result-card out-mode" id="result-out">
+      <div class="result-row"><span class="result-key">Kode Material</span><span class="result-val" id="res-out-code">—</span></div>
+      <div class="result-row"><span class="result-key">Nama Material</span><span class="result-val" id="res-out-name">—</span></div>
+      <div class="result-row"><span class="result-key">Stok Tersedia</span><span class="result-val" id="res-out-stock">—</span></div>
+    </div>
+    <div class="form-card">
+      <div class="field">
+        <label>Work Order / Tujuan</label>
+        <input type="text" id="out-wo" placeholder="Contoh: WO-112 / Mesin A" autocomplete="off" spellcheck="false">
+      </div>
+      <div class="field">
+        <label>Quantity</label>
+        <div class="qty-row">
+          <button class="qty-btn" id="out-minus">−</button>
+          <div class="qty-input-wrap"><input type="number" id="out-qty" value="1" min="1" max="9999"></div>
+          <button class="qty-btn" id="out-plus">+</button>
+        </div>
+      </div>
+      <div class="field">
+        <label>Catatan (opsional)</label>
+        <input type="text" id="out-note" placeholder="Tambahkan catatan..." autocomplete="off">
+      </div>
+    </div>
+    <button class="submit-btn out-btn" id="submit-out" disabled>
+      <svg width="18" height="18" viewBox="0 0 18 18" fill="none"><path d="M3 9h12M10 5l4 4-4 4" stroke="#fff" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg>
+      Submit Material OUT
+    </button>
+  </div>
+
+  <!-- SUCCESS -->
+  <div class="screen" id="screen-success">
+    <div class="success-wrap">
+      <div class="success-icon" id="suc-icon">
+        <svg width="36" height="36" viewBox="0 0 36 36" fill="none"><path d="M8 18l7 7 13-13" stroke="#1A7F5A" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/></svg>
+      </div>
+      <div>
+        <div class="success-title" id="suc-title">Data Tersimpan!</div>
+        <p class="success-sub">Data berhasil dikirim ke Google Sheet dan tercatat secara otomatis.</p>
+      </div>
+      <div class="success-detail">
+        <div class="success-row"><span>Tipe</span><span id="suc-type">—</span></div>
+        <div class="success-row"><span>Kode Material</span><span id="suc-code">—</span></div>
+        <div class="success-row"><span>Nama Material</span><span id="suc-name">—</span></div>
+        <div class="success-row"><span>Quantity</span><span id="suc-qty">—</span></div>
+        <div class="success-row"><span>Referensi</span><span id="suc-ref">—</span></div>
+        <div class="success-row"><span>Waktu</span><span id="suc-time">—</span></div>
+      </div>
+      <div class="success-actions">
+        <button class="btn-again" id="btn-again">Transaksi Lagi</button>
+        <button class="btn-home" id="btn-home-suc">Kembali ke Home</button>
+      </div>
+    </div>
+  </div>
+
+</div>
+
+<!-- LOADING -->
+<div class="loading-overlay" id="loading">
+  <div class="spinner"></div>
+  <div class="loading-text" id="loading-text">Mengirim ke Google Sheet…</div>
+</div>
+
+<!-- TOAST -->
+<div class="toast" id="toast"></div>
+
+<script>
+// ── CONFIG ──
+const API_URL = 'https://script.google.com/macros/s/AKfycbzdJr1V_RuGzbGelqowq8Ns4DV42G8zCsan7fScVxTYf2IECQvS66JoU33e7wMivEhT/exec';
+
+// ── LOCAL MATERIAL CACHE ──
+const MATERIALS = {};
+
+// ── STATE ──
+let currentMode = 'in';
+let scannedCode = null;
+let sessionIn = 0, sessionOut = 0;
+
+// ── CLOCK ──
+function updateClock() {
+  const now = new Date();
+  const h = String(now.getHours()).padStart(2,'0');
+  const m = String(now.getMinutes()).padStart(2,'0');
+  const days = ['Min','Sen','Sel','Rab','Kam','Jum','Sab'];
+  document.getElementById('clock').innerHTML =
+    `<div>${days[now.getDay()]}, ${now.getDate()}/${now.getMonth()+1}</div><div style="font-weight:700">${h}:${m}</div>`;
+}
+updateClock();
+setInterval(updateClock, 10000);
+
+// ── NAVIGATION ──
+function showScreen(id) {
+  document.querySelectorAll('.screen').forEach(s => s.classList.remove('active'));
+  document.getElementById('screen-' + id).classList.add('active');
+}
+
+document.getElementById('btn-go-in').addEventListener('click', () => {
+  currentMode = 'in'; scannedCode = null;
+  resetForm('in'); showScreen('in');
+});
+document.getElementById('btn-go-out').addEventListener('click', () => {
+  currentMode = 'out'; scannedCode = null;
+  resetForm('out'); showScreen('out');
+});
+document.getElementById('back-from-in').addEventListener('click', () => { stopScanner('in'); showScreen('home'); });
+document.getElementById('back-from-out').addEventListener('click', () => { stopScanner('out'); showScreen('home'); });
+document.getElementById('btn-home-suc').addEventListener('click', () => showScreen('home'));
+document.getElementById('btn-again').addEventListener('click', () => {
+  scannedCode = null; resetForm(currentMode); showScreen(currentMode);
+});
+
+// ── RESET FORM ──
+function resetForm(mode) {
+  if (mode === 'in') {
+    document.getElementById('in-po').value = '';
+    document.getElementById('in-qty').value = 1;
+    document.getElementById('in-note').value = '';
+    document.getElementById('result-in').classList.remove('visible');
+    document.getElementById('submit-in').disabled = true;
+  } else {
+    document.getElementById('out-wo').value = '';
+    document.getElementById('out-qty').value = 1;
+    document.getElementById('out-note').value = '';
+    document.getElementById('result-out').classList.remove('visible');
+    document.getElementById('submit-out').disabled = true;
+  }
+}
+
+// ── BARCODE SCANNER ──
+let html5QrCodeIn  = null;
+let html5QrCodeOut = null;
+let scannerRunning = { in: false, out: false };
+
+function stopScanner(mode) {
+  const scanner = mode === 'in' ? html5QrCodeIn : html5QrCodeOut;
+  if (scanner && scannerRunning[mode]) {
+    scanner.stop().catch(() => {});
+    scannerRunning[mode] = false;
+  }
+  const label = document.getElementById('scan-btn-' + mode + '-label');
+  if (label) label.textContent = 'Scan Barcode';
+  const ph = document.getElementById('scan-placeholder-' + mode);
+  if (ph) ph.style.display = 'flex';
+}
+
+function onScanSuccess(mode, decodedText) {
+  stopScanner(mode);
+  showToast('Barcode terbaca: ' + decodedText);
+  document.getElementById('loading').classList.add('visible');
+  document.getElementById('loading-text').textContent = 'Mencari material...';
+
+  fetch(API_URL + '?code=' + encodeURIComponent(decodedText))
+    .then(res => res.json())
+    .then(data => {
+      document.getElementById('loading').classList.remove('visible');
+      document.getElementById('loading-text').textContent = 'Mengirim ke Google Sheet…';
+
+      const code = data.status === 'found' ? data.code : decodedText;
+      const name = data.status === 'found' ? data.name : decodedText;
+      const unit = data.status === 'found' ? data.unit : 'pcs';
+      const stock = data.status === 'found' ? data.stock : 0;
+
+      scannedCode = code;
+      MATERIALS[code] = { name, unit, stock };
+
+      if (mode === 'in') {
+        document.getElementById('res-in-code').textContent = code;
+        document.getElementById('res-in-name').textContent = name;
+        document.getElementById('res-in-unit').textContent = unit;
+        document.getElementById('result-in').classList.add('visible');
+        document.getElementById('submit-in').disabled = false;
+      } else {
+        document.getElementById('res-out-code').textContent = code;
+        document.getElementById('res-out-name').textContent = name;
+        document.getElementById('res-out-stock').textContent = stock + ' ' + unit;
+        document.getElementById('result-out').classList.add('visible');
+        document.getElementById('submit-out').disabled = false;
+      }
+      if (data.status !== 'found') showToast('Material tidak ada di Master, kode disimpan');
+    })
+    .catch(() => {
+      document.getElementById('loading').classList.remove('visible');
+      scannedCode = decodedText;
+      MATERIALS[decodedText] = { name: decodedText, unit: 'pcs', stock: 0 };
+      if (mode === 'in') {
+        document.getElementById('res-in-code').textContent = decodedText;
+        document.getElementById('res-in-name').textContent = decodedText;
+        document.getElementById('res-in-unit').textContent = 'pcs';
+        document.getElementById('result-in').classList.add('visible');
+        document.getElementById('submit-in').disabled = false;
+      } else {
+        document.getElementById('res-out-code').textContent = decodedText;
+        document.getElementById('res-out-name').textContent = decodedText;
+        document.getElementById('res-out-stock').textContent = '—';
+        document.getElementById('result-out').classList.add('visible');
+        document.getElementById('submit-out').disabled = false;
+      }
+      showToast('Offline: kode barcode disimpan langsung');
+    });
+}
+
+function startScanner(mode) {
+  const elementId = 'qr-reader-' + mode;
+  const ph = document.getElementById('scan-placeholder-' + mode);
+  const label = document.getElementById('scan-btn-' + mode + '-label');
+
+  if (scannerRunning[mode]) { stopScanner(mode); return; }
+
+  if (ph) ph.style.display = 'none';
+  if (label) label.textContent = 'Stop Kamera';
+
+  const scanner = new Html5Qrcode(elementId);
+  if (mode === 'in') html5QrCodeIn = scanner;
+  else html5QrCodeOut = scanner;
+
+  Html5Qrcode.getCameras()
+    .then(cameras => {
+      if (!cameras || cameras.length === 0) {
+        showToast('Kamera tidak ditemukan');
+        if (ph) ph.style.display = 'flex';
+        if (label) label.textContent = 'Scan Barcode';
+        return;
+      }
+      const backCam = cameras.find(c =>
+        c.label.toLowerCase().includes('back') ||
+        c.label.toLowerCase().includes('rear') ||
+        c.label.toLowerCase().includes('environment')
+      ) || cameras[cameras.length - 1];
+
+      scanner.start(
+        backCam.id,
+        { fps: 10, qrbox: { width: 220, height: 100 }, aspectRatio: 1.7 },
+        (text) => onScanSuccess(mode, text),
+        () => {}
+      ).then(() => {
+        scannerRunning[mode] = true;
+      }).catch(err => {
+        showToast('Gagal membuka kamera. Izinkan akses kamera.');
+        if (ph) ph.style.display = 'flex';
+        if (label) label.textContent = 'Scan Barcode';
+      });
+    })
+    .catch(() => {
+      showToast('Izinkan akses kamera di browser Anda');
+      if (ph) ph.style.display = 'flex';
+      if (label) label.textContent = 'Scan Barcode';
+    });
+}
+
+document.getElementById('scan-btn-in').addEventListener('click', () => startScanner('in'));
+document.getElementById('scan-btn-out').addEventListener('click', () => startScanner('out'));
+
+document.getElementById('manual-btn-in').addEventListener('click', () => {
+  stopScanner('in');
+  const code = prompt('Masukkan kode material:');
+  if (code && code.trim()) onScanSuccess('in', code.trim().toUpperCase());
+});
+document.getElementById('manual-btn-out').addEventListener('click', () => {
+  stopScanner('out');
+  const code = prompt('Masukkan kode material:');
+  if (code && code.trim()) onScanSuccess('out', code.trim().toUpperCase());
+});
+
+// ── QTY BUTTONS ──
+function setupQty(minusId, plusId, inputId) {
+  document.getElementById(minusId).addEventListener('click', () => {
+    const el = document.getElementById(inputId);
+    el.value = Math.max(1, parseInt(el.value || 1) - 1);
+  });
+  document.getElementById(plusId).addEventListener('click', () => {
+    const el = document.getElementById(inputId);
+    el.value = Math.min(9999, parseInt(el.value || 1) + 1);
+  });
+}
+setupQty('in-minus', 'in-plus', 'in-qty');
+setupQty('out-minus', 'out-plus', 'out-qty');
+
+// ── FORMAT TIME ──
+function formatTime(d) {
+  return d.toLocaleTimeString('id-ID', { hour:'2-digit', minute:'2-digit', second:'2-digit' });
+}
+
+// ── SUBMIT via hidden iframe (bypass CORS) ──
+function doSubmit(mode) {
+  if (!scannedCode) { showToast('Scan barcode terlebih dahulu'); return; }
+  const mat = MATERIALS[scannedCode] || { name: scannedCode, unit: 'pcs', stock: 0 };
+  const qty = parseInt(document.getElementById(mode === 'in' ? 'in-qty' : 'out-qty').value) || 1;
+  const ref = mode === 'in'
+    ? document.getElementById('in-po').value.trim() || '—'
+    : document.getElementById('out-wo').value.trim() || '—';
+  const note = mode === 'in'
+    ? document.getElementById('in-note').value.trim()
+    : document.getElementById('out-note').value.trim();
+
+  document.getElementById('loading').classList.add('visible');
+  document.getElementById('loading-text').textContent = 'Mengirim ke Google Sheet…';
+
+  // Buat hidden iframe sebagai target form (bypass CORS)
+  const iframeName = 'hidden-submit-' + Date.now();
+  const iframe = document.createElement('iframe');
+  iframe.name = iframeName;
+  iframe.style.display = 'none';
+  document.body.appendChild(iframe);
+
+  // Buat hidden form
+  const form = document.createElement('form');
+  form.method = 'POST';
+  form.action = API_URL;
+  form.target = iframeName;
+  form.style.display = 'none';
+
+  // Payload sebagai JSON string di satu field
+  const payload = JSON.stringify({
+    type:      mode === 'in' ? 'IN' : 'OUT',
+    code:      scannedCode,
+    name:      mat.name,
+    qty:       qty,
+    unit:      mat.unit,
+    reference: ref,
+    note:      note,
+    operator:  'Operator'
+  });
+
+  const input = document.createElement('input');
+  input.type = 'hidden';
+  input.name = 'data';
+  input.value = payload;
+  form.appendChild(input);
+  document.body.appendChild(form);
+
+  // Submit form ke iframe
+  form.submit();
+
+  // Anggap sukses setelah 2.5 detik (iframe tidak bisa dibaca karena cross-origin)
+  setTimeout(() => {
+    document.getElementById('loading').classList.remove('visible');
+
+    // Cleanup
+    document.body.removeChild(form);
+    setTimeout(() => { try { document.body.removeChild(iframe); } catch(e){} }, 1000);
+
+    const now = new Date();
+    if (mode === 'in') { sessionIn++; } else { sessionOut++; }
+    document.getElementById('stat-in').textContent = sessionIn;
+    document.getElementById('stat-out').textContent = sessionOut;
+    addLogItem(mode, mat.name, ref, qty, now);
+
+    const isIn = mode === 'in';
+    const icon = document.getElementById('suc-icon');
+    icon.className = 'success-icon ' + mode;
+    icon.innerHTML = isIn
+      ? '<svg width="36" height="36" viewBox="0 0 36 36" fill="none"><path d="M8 18l7 7 13-13" stroke="#1A7F5A" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/></svg>'
+      : '<svg width="36" height="36" viewBox="0 0 36 36" fill="none"><path d="M8 18l7 7 13-13" stroke="#C0392B" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/></svg>';
+
+    document.getElementById('suc-title').textContent = 'Data Tersimpan!';
+    document.getElementById('suc-title').className = 'success-title ' + mode;
+    document.getElementById('suc-type').textContent = isIn ? 'Material IN' : 'Material OUT';
+    document.getElementById('suc-code').textContent = scannedCode;
+    document.getElementById('suc-name').textContent = mat.name;
+    document.getElementById('suc-qty').textContent = qty + ' ' + mat.unit;
+    document.getElementById('suc-ref').textContent = ref;
+    document.getElementById('suc-time').textContent = formatTime(now);
+    showScreen('success');
+  }, 2500);
+}
+
+document.getElementById('submit-in').addEventListener('click', () => doSubmit('in'));
+document.getElementById('submit-out').addEventListener('click', () => doSubmit('out'));
+
+// ── LOG ──
+function addLogItem(mode, name, ref, qty, time) {
+  const list = document.getElementById('log-list');
+  const h = String(time.getHours()).padStart(2,'0');
+  const m = String(time.getMinutes()).padStart(2,'0');
+  const item = document.createElement('div');
+  item.className = 'log-item';
+  item.innerHTML = `
+    <span class="log-badge ${mode}">${mode.toUpperCase()}</span>
+    <div class="log-info">
+      <div class="log-name">${name}</div>
+      <div class="log-meta">${ref} · ${h}:${m}</div>
+    </div>
+    <div class="log-qty">×${qty}</div>`;
+  list.insertBefore(item, list.firstChild);
+  if (list.children.length > 5) list.removeChild(list.lastChild);
+}
+
+// ── TOAST ──
+function showToast(msg) {
+  const t = document.getElementById('toast');
+  t.textContent = msg;
+  t.classList.add('show');
+  setTimeout(() => t.classList.remove('show'), 2500);
+}
+</script>
+</body>
+</html>
