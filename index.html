@@ -614,8 +614,14 @@ function onScanSuccess(mode, decodedText) {
       showToast('Offline: kode barcode disimpan langsung');
     });
 }
-
-function startScanner(mode) {
+async function requestCameraPermission() {
+  const stream = await navigator.mediaDevices.getUserMedia({
+    video: { facingMode: { ideal: "environment" } },
+    audio: false
+  });
+  stream.getTracks().forEach(t => t.stop());
+}
+async function startScanner(mode) {
   const videoId = 'qr-reader-' + mode;
   const ph = document.getElementById('scan-placeholder-' + mode);
   const label = document.getElementById('scan-btn-' + mode + '-label');
@@ -625,52 +631,48 @@ function startScanner(mode) {
   // Toggle stop
   if (scannerRunning[mode]) { stopScanner(mode); return; }
 
-  if (ph) ph.style.display = 'none';
-  if (label) label.textContent = 'Stop Kamera';
+  try {
+    if (ph) ph.style.display = 'none';
+    if (label) label.textContent = 'Stop Kamera';
 
-  if (!codeReader) {
-    const hints = new Map();
-    hints.set(ZX.DecodeHintType.POSSIBLE_FORMATS, [
-      ZX.BarcodeFormat.CODE_128,
-      ZX.BarcodeFormat.EAN_13,
-      ZX.BarcodeFormat.EAN_8,
-      ZX.BarcodeFormat.CODE_39,
-      ZX.BarcodeFormat.ITF,
-      ZX.BarcodeFormat.UPC_A,
-      ZX.BarcodeFormat.UPC_E
-    ]);
-    codeReader = new ZX.BrowserMultiFormatContinuousReader(hints, 300);
-  }
-
-  const constraints = {
-    audio: false,
-    video: { facingMode: { ideal: "environment" } }
-  };
-
-  scannerRunning[mode] = true;
-
-  codeReader.decodeFromConstraints(constraints, videoId, (result, err) => {
-    if (!scannerRunning[mode]) return;
-    if (result && result.getText) {
-      onScanSuccess(mode, result.getText());
+    if (!codeReader) {
+      const hints = new Map();
+      hints.set(ZX.DecodeHintType.POSSIBLE_FORMATS, [
+        ZX.BarcodeFormat.CODE_128,
+        ZX.BarcodeFormat.EAN_13,
+        ZX.BarcodeFormat.EAN_8,
+        ZX.BarcodeFormat.CODE_39,
+        ZX.BarcodeFormat.ITF,
+        ZX.BarcodeFormat.UPC_A,
+        ZX.BarcodeFormat.UPC_E
+      ]);
+      codeReader = new ZX.BrowserMultiFormatContinuousReader(hints, 300);
     }
-  }).catch(err => {
+
+    // Paksa permission kamera muncul (iPhone Safari)
+    await requestCameraPermission();
+
+    scannerRunning[mode] = true;
+
+    await codeReader.decodeFromConstraints(
+      { video: { facingMode: { ideal: "environment" } }, audio: false },
+      videoId,
+      (result, err) => {
+        if (!scannerRunning[mode]) return;
+        if (result && result.getText) onScanSuccess(mode, result.getText());
+      }
+    );
+
+  } catch (err) {
     scannerRunning[mode] = false;
     if (ph) ph.style.display = 'flex';
     if (label) label.textContent = 'Scan Barcode';
     showToast('Gagal membuka kamera: ' + (err && err.message ? err.message : err));
-  });
+  }
 }
 
-document.getElementById('scan-btn-in').addEventListener('click', () => {
-  showToast('Tombol Scan IN ditekan');
-  startScanner('in');
-});
-document.getElementById('scan-btn-out').addEventListener('click', () => {
-  showToast('Tombol Scan OUT ditekan');
-  startScanner('out');
-});
-
+document.getElementById('scan-btn-in').addEventListener('click', () => startScanner('in'));
+document.getElementById('scan-btn-out').addEventListener('click', () => startScanner('out'));
 
 document.getElementById('manual-btn-in').addEventListener('click', () => {
   stopScanner('in');
