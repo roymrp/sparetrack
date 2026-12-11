@@ -628,7 +628,6 @@ function startScanner(mode) {
   if (ph) ph.style.display = 'none';
   if (label) label.textContent = 'Stop Kamera';
 
-  // init sekali
   if (!codeReader) {
     const hints = new Map();
     hints.set(ZX.DecodeHintType.POSSIBLE_FORMATS, [
@@ -643,27 +642,24 @@ function startScanner(mode) {
     codeReader = new ZX.BrowserMultiFormatContinuousReader(hints, 300);
   }
 
-  codeReader.listVideoInputDevices()
-    .then(devices => {
-      if (!devices || devices.length === 0) throw new Error('Kamera tidak ditemukan');
-      // pilih kamera belakang jika ada
-      const back = devices.find(d => (d.label || '').toLowerCase().includes('back') || (d.label || '').toLowerCase().includes('rear'))
-        || devices[devices.length - 1];
+  const constraints = {
+    audio: false,
+    video: { facingMode: { ideal: "environment" } }
+  };
 
-      scannerRunning[mode] = true;
-      codeReader.decodeFromVideoDevice(back.deviceId, videoId, (result, err) => {
-        if (!scannerRunning[mode]) return;
-        if (result && result.getText) {
-          onScanSuccess(mode, result.getText());
-        }
-      });
-    })
-    .catch(err => {
-      scannerRunning[mode] = false;
-      if (ph) ph.style.display = 'flex';
-      if (label) label.textContent = 'Scan Barcode';
-      showToast('Gagal membuka kamera: ' + (err && err.message ? err.message : err));
-    });
+  scannerRunning[mode] = true;
+
+  codeReader.decodeFromConstraints(constraints, videoId, (result, err) => {
+    if (!scannerRunning[mode]) return;
+    if (result && result.getText) {
+      onScanSuccess(mode, result.getText());
+    }
+  }).catch(err => {
+    scannerRunning[mode] = false;
+    if (ph) ph.style.display = 'flex';
+    if (label) label.textContent = 'Scan Barcode';
+    showToast('Gagal membuka kamera: ' + (err && err.message ? err.message : err));
+  });
 }
 
 document.getElementById('scan-btn-in').addEventListener('click', () => startScanner('in'));
