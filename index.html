@@ -616,6 +616,7 @@ function onScanSuccess(mode, decodedText) {
 }
 
 function startScanner(mode) {
+  showToast('startScanner jalan. ZX=' + (window.ZXing ? 'OK' : 'NULL'));
   const videoId = 'qr-reader-' + mode;
   const ph = document.getElementById('scan-placeholder-' + mode);
   const label = document.getElementById('scan-btn-' + mode + '-label');
