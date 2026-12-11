@@ -539,15 +539,14 @@ function resetForm(mode) {
   }
 }
 
-// ── BARCODE SCANNER ──
-let html5QrCodeIn  = null;
-let html5QrCodeOut = null;
+// ── BARCODE SCANNER (ZXing, cocok untuk barcode 1D) ──
+const ZX = window.ZXing;
+let codeReader = null;
 let scannerRunning = { in: false, out: false };
 
 function stopScanner(mode) {
-  const scanner = mode === 'in' ? html5QrCodeIn : html5QrCodeOut;
-  if (scanner && scannerRunning[mode]) {
-    scanner.stop().catch(() => {});
+  if (codeReader && scannerRunning[mode]) {
+    try { codeReader.reset(); } catch(e) {}
     scannerRunning[mode] = false;
   }
   const label = document.getElementById('scan-btn-' + mode + '-label');
@@ -613,50 +612,53 @@ function onScanSuccess(mode, decodedText) {
 }
 
 function startScanner(mode) {
-  const elementId = 'qr-reader-' + mode;
+  const videoId = 'qr-reader-' + mode;
   const ph = document.getElementById('scan-placeholder-' + mode);
   const label = document.getElementById('scan-btn-' + mode + '-label');
 
+  if (!ZX) { showToast('Library scanner belum termuat'); return; }
+
+  // Toggle stop
   if (scannerRunning[mode]) { stopScanner(mode); return; }
 
   if (ph) ph.style.display = 'none';
   if (label) label.textContent = 'Stop Kamera';
 
-  const scanner = new Html5Qrcode(elementId);
-  if (mode === 'in') html5QrCodeIn = scanner;
-  else html5QrCodeOut = scanner;
+  // init sekali
+  if (!codeReader) {
+    const hints = new Map();
+    hints.set(ZX.DecodeHintType.POSSIBLE_FORMATS, [
+      ZX.BarcodeFormat.CODE_128,
+      ZX.BarcodeFormat.EAN_13,
+      ZX.BarcodeFormat.EAN_8,
+      ZX.BarcodeFormat.CODE_39,
+      ZX.BarcodeFormat.ITF,
+      ZX.BarcodeFormat.UPC_A,
+      ZX.BarcodeFormat.UPC_E
+    ]);
+    codeReader = new ZX.BrowserMultiFormatContinuousReader(hints, 300);
+  }
 
-  Html5Qrcode.getCameras()
-    .then(cameras => {
-      if (!cameras || cameras.length === 0) {
-        showToast('Kamera tidak ditemukan');
-        if (ph) ph.style.display = 'flex';
-        if (label) label.textContent = 'Scan Barcode';
-        return;
-      }
-      const backCam = cameras.find(c =>
-        c.label.toLowerCase().includes('back') ||
-        c.label.toLowerCase().includes('rear') ||
-        c.label.toLowerCase().includes('environment')
-      ) || cameras[cameras.length - 1];
+  codeReader.listVideoInputDevices()
+    .then(devices => {
+      if (!devices || devices.length === 0) throw new Error('Kamera tidak ditemukan');
+      // pilih kamera belakang jika ada
+      const back = devices.find(d => (d.label || '').toLowerCase().includes('back') || (d.label || '').toLowerCase().includes('rear'))
+        || devices[devices.length - 1];
 
-      scanner.start(
-        backCam.id,
-        { fps: 10, qrbox: { width: 220, height: 100 }, aspectRatio: 1.7 },
-        (text) => onScanSuccess(mode, text),
-        () => {}
-      ).then(() => {
-        scannerRunning[mode] = true;
-      }).catch(err => {
-        showToast('Gagal membuka kamera. Izinkan akses kamera.');
-        if (ph) ph.style.display = 'flex';
-        if (label) label.textContent = 'Scan Barcode';
+      scannerRunning[mode] = true;
+      codeReader.decodeFromVideoDevice(back.deviceId, videoId, (result, err) => {
+        if (!scannerRunning[mode]) return;
+        if (result && result.getText) {
+          onScanSuccess(mode, result.getText());
+        }
       });
     })
-    .catch(() => {
-      showToast('Izinkan akses kamera di browser Anda');
+    .catch(err => {
+      scannerRunning[mode] = false;
       if (ph) ph.style.display = 'flex';
       if (label) label.textContent = 'Scan Barcode';
+      showToast('Gagal membuka kamera: ' + (err && err.message ? err.message : err));
     });
 }
 
